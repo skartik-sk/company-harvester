@@ -1,0 +1,11 @@
+.env
+data/
+exports/
+__pycache__/
+*.db
+*.db-wal
+*.db-shm
+.DS_Store
+harvester-env/
+venv/
+.venv/
