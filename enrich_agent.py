@@ -1,6 +1,6 @@
 """LLM enrichment agent: asks the model for founder names / sector / stage /
 careers URL for companies with missing fields. Low-rate, checkpointed, cycles.
-API key is read from .env (ZEN_API_KEY) — never hardcode it.
+API key is read from .env (OPENROUTER_API_KEY) — never hardcode it.
 """
 import json
 import os
@@ -15,8 +15,9 @@ sys.path.insert(0, str(Path(__file__).parent))
 from harvester import db
 
 RUNNING = True
-API_URL = "https://opencode.ai/zen/v1/responses"
-MODEL = "muse-spark-1.2-contributor-free"
+API_URL = "https://openrouter.ai/api/v1/chat/completions"
+MODEL = "nvidia/nemotron-3-ultra-550b-a55b:free"
+OPENROUTER_KEY_NAME = "OPENROUTER_API_KEY"
 
 
 def _load_env():
@@ -41,7 +42,7 @@ signal.signal(signal.SIGTERM, _stop)
 
 
 def ask_llm(name: str, city: str) -> dict | None:
-    key = os.environ.get("ZEN_API_KEY", "")
+    key = os.environ.get(OPENROUTER_KEY_NAME, "")
     if not key:
         return None
     prompt = (
@@ -54,22 +55,23 @@ def ask_llm(name: str, city: str) -> dict | None:
     try:
         r = requests.post(
             API_URL,
-            headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
-            json={"model": MODEL, "input": prompt},
+            headers={
+                "Authorization": f"Bearer {key}",
+                "Content-Type": "application/json",
+                "HTTP-Referer": "https://github.com",
+                "X-Title": "company-harvester",
+            },
+            json={
+                "model": MODEL,
+                "messages": [{"role": "user", "content": prompt}],
+                "temperature": 0.1,
+            },
             timeout=30,
         )
         if r.status_code != 200:
             return None
-        out = r.json().get("output", [])
-        txt = ""
-        for item in out:
-            if item.get("type") == "message":
-                for c in item.get("content", []):
-                    if c.get("type") == "output_text":
-                        txt = c.get("text", "").strip()
-                        break
-            if txt:
-                break
+        data = r.json()
+        txt = data.get("choices", [{}])[0].get("message", {}).get("content", "").strip()
         if not txt:
             return None
         txt = txt[txt.find("{"): txt.rfind("}") + 1]

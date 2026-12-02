@@ -12,8 +12,8 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 from harvester import db
 from harvester.sources import (startup_india, ddg_search, founders_directory,
-                               list_pages, datasets, competitor, github_lists,
-                               person_first)
+                               list_pages, datasets, github_lists,
+                               person_first, sheets)
 
 RUNNING = True
 
@@ -70,7 +70,7 @@ def main():
             ("open_datasets", datasets.harvest),
             ("github_lists", github_lists.harvest),
             ("person_first", lambda: person_first.harvest(n_queries=8)),
-            ("competitor_expansion", lambda: competitor.harvest(n_companies=6)),
+            ("sheets", sheets.harvest),
         ):
             if not RUNNING:
                 break

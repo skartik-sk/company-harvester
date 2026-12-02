@@ -32,7 +32,7 @@ def main():
         cities.setdefault(key, []).append(r)
 
     for city, comps in sorted(cities.items()):
-        safe = "".join(c if c.isalnum() else "_" for c in city)
+        safe = "".join(c if c.isalnum() else "_" for c in city)[:80]
         with open(OUT / f"city_{safe}.md", "w", encoding="utf-8") as f:
             f.write(f"# Companies — {city} ({len(comps)})\n\n")
             f.write("| Name | Industry | Stage | Website | Profile | Source |\n|---|---|---|---|---|---|\n")
